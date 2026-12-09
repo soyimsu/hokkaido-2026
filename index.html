@@ -1,0 +1,1571 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>北海道 8 晚行程｜2026.12.26 – 2027.01.03</title>
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+  <style>
+    :root {
+      --bg: #f5f5f2;
+      --card: #ffffff;
+      --ink: #181b20;
+      --sub: #5c636e;
+      --muted: #8a919c;
+      --line: #eaeae5;
+      --p4: #1d5a8a;
+      --p4-bg: #edf4fa;
+      --p2: #b54f38;
+      --p2-bg: #fcf0ed;
+      --warn: #9a5710;
+      --warn-bg: #fef6e6;
+      --ok: #1b6b45;
+      --ok-bg: #ebf7f1;
+      --radius: 18px;
+      --shadow: 0 4px 18px rgba(18, 22, 28, 0.05);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      font-size: 15px;
+      line-height: 1.55;
+      padding-bottom: 64px;
+    }
+
+    .wrap {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 0 14px;
+    }
+
+    /* Compact Hero */
+    .hero {
+      padding: 20px 0 12px;
+    }
+    .hero-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .hero h1 {
+      margin: 0;
+      font-size: 23px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .hero-date {
+      font-size: 13px;
+      color: var(--sub);
+      font-weight: 500;
+    }
+    .hero-sub {
+      margin-top: 6px;
+      font-size: 12.5px;
+      color: var(--sub);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      margin-right: 5px;
+      vertical-align: 1px;
+    }
+
+    /* Sticky 3-Tab Switcher */
+    .tabs-sticky {
+      position: sticky;
+      top: 0;
+      z-index: 600;
+      background: rgba(245, 245, 242, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      margin: 0 -14px 16px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--line);
+    }
+    .seg {
+      max-width: 680px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: #e8e8e3;
+      padding: 3px;
+      border-radius: 12px;
+      gap: 3px;
+    }
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--sub);
+      font-size: 13.5px;
+      font-weight: 600;
+      padding: 8px 6px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .seg-btn.active {
+      background: #ffffff;
+      color: var(--ink);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    }
+
+    /* Panels */
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    /* Sub-filter & Date Strip inside Days View */
+    .controls-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .phase-pills {
+      display: flex;
+      gap: 6px;
+    }
+    .pill-btn {
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--sub);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .pill-btn.active {
+      background: var(--ink);
+      color: #fff;
+      border-color: var(--ink);
+    }
+
+    .date-strip {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 2px 0 12px;
+      scrollbar-width: none;
+    }
+    .date-strip::-webkit-scrollbar { display: none; }
+    .date-jump {
+      flex: 0 0 auto;
+      text-decoration: none;
+      background: var(--card);
+      border: 1px solid var(--line);
+      color: var(--ink);
+      border-radius: 10px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 1.25;
+    }
+    .date-jump span {
+      font-size: 10.5px;
+      font-weight: 500;
+      color: var(--muted);
+    }
+    .date-jump.p4 { border-bottom: 2.5px solid var(--p4); }
+    .date-jump.p2 { border-bottom: 2.5px solid var(--p2); }
+
+    /* Phase Divider */
+    .phase-divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 22px 0 14px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--p2);
+    }
+    .phase-divider::before,
+    .phase-divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: #e3cfc9;
+    }
+
+    /* Day Editorial Card */
+    .day-list {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .day-card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      scroll-margin-top: 66px;
+    }
+    .day-card.hidden { display: none; }
+
+    /* Top Part: Schedule & Drive */
+    .day-head {
+      padding: 15px 16px 12px;
+    }
+    .day-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .day-date-txt {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .day-date-txt small {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--muted);
+      margin-left: 6px;
+    }
+    .tag {
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .tag-p4 { background: var(--p4-bg); color: var(--p4); }
+    .tag-p2 { background: var(--p2-bg); color: var(--p2); }
+
+    .drive-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #f7f8f9;
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .drive-cities {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .drive-time {
+      font-size: 12px;
+      color: var(--sub);
+      margin-top: 2px;
+    }
+    .nav-pill {
+      flex: 0 0 auto;
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+      background: #ffffff;
+      border: 1px solid var(--line);
+      padding: 6px 10px;
+      border-radius: 9px;
+    }
+
+    .day-notes {
+      margin: 11px 0 0;
+      padding-left: 16px;
+      font-size: 13.5px;
+      color: #32373e;
+    }
+    .day-notes li { margin-bottom: 4px; }
+    .day-notes li:last-child { margin-bottom: 0; }
+    .hl-warn { color: var(--warn); font-weight: 600; }
+
+    /* Bottom Part: Hotel Photo Card */
+    .hotel-block {
+      border-top: 1px solid var(--line);
+    }
+    .hotel-cover {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #dde3e8;
+      overflow: hidden;
+    }
+    .hotel-cover img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .hotel-cover::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(0,0,0,0.06) 35%, rgba(12,16,22,0.78) 100%);
+      pointer-events: none;
+    }
+    .cover-top-badges {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      right: 12px;
+      z-index: 2;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .cover-pill {
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--ink);
+      backdrop-filter: blur(6px);
+    }
+    .cover-pill.meal { color: var(--ok); }
+    .cover-pill.warn { background: rgba(254, 246, 230, 0.95); color: var(--warn); }
+
+    .cover-caption {
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      bottom: 12px;
+      z-index: 2;
+      color: #ffffff;
+    }
+    .cover-city {
+      font-size: 11.5px;
+      opacity: 0.88;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+    }
+    .cover-name {
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.3;
+      margin-top: 2px;
+      text-shadow: 0 1px 6px rgba(0,0,0,0.35);
+    }
+
+    .hotel-foot {
+      padding: 12px 16px 14px;
+    }
+    .hotel-meta-line {
+      font-size: 13px;
+      color: var(--ink);
+      font-weight: 500;
+    }
+    .hotel-addr-line {
+      font-size: 12.5px;
+      color: var(--sub);
+      margin-top: 2px;
+    }
+    .hotel-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .act-btn {
+      border: 1px solid var(--line);
+      background: #fafaf8;
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 9px;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    details.book-drawer {
+      margin-top: 10px;
+      border-top: 1px dashed var(--line);
+      padding-top: 9px;
+      font-size: 12.5px;
+    }
+    details.book-drawer summary {
+      cursor: pointer;
+      color: var(--sub);
+      font-weight: 600;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    details.book-drawer summary::-webkit-details-marker { display: none; }
+    details.book-drawer summary::after { content: "展开 ▾"; font-weight: 500; font-size: 12px; }
+    details.book-drawer[open] summary::after { content: "收起 ▴"; }
+    .kv-grid {
+      margin-top: 8px;
+      display: grid;
+      gap: 5px;
+      background: #fafaf8;
+      border-radius: 10px;
+      padding: 9px 11px;
+    }
+    .kv {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .kv span:first-child { color: var(--sub); flex: 0 0 auto; }
+    .kv span:last-child { text-align: right; font-weight: 500; word-break: break-all; }
+
+    /* Panel 2: Map & Route Overview */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+    .map-box {
+      position: relative;
+      height: 410px;
+      background: #e8eff4;
+    }
+    #route-map { width: 100%; height: 100%; z-index: 1; }
+    .map-legend {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 400;
+      background: rgba(255,255,255,0.94);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 11.5px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .leg-item { display: flex; align-items: center; gap: 6px; }
+    .leg-bar { width: 14px; height: 3px; border-radius: 2px; }
+
+    .map-foot {
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+      color: var(--sub);
+      border-top: 1px solid var(--line);
+    }
+    .dark-btn {
+      text-decoration: none;
+      background: var(--ink);
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 7px 13px;
+      border-radius: 10px;
+    }
+
+    .pin {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      color: #fff;
+      font-size: 11.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2.5px solid #fff;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.28);
+    }
+    .pin-start { background: #2c333b; }
+    .pin-p4 { background: var(--p4); }
+    .pin-p2 { background: var(--p2); }
+
+    /* Route Timeline List under Map */
+    .route-list {
+      padding: 6px 14px;
+    }
+    .route-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 0;
+      border-bottom: 1px solid var(--line);
+      cursor: pointer;
+    }
+    .route-row:last-child { border-bottom: none; }
+    .route-thumb {
+      width: 60px;
+      height: 44px;
+      border-radius: 8px;
+      object-fit: cover;
+      flex: 0 0 auto;
+      background: #e9edf0;
+    }
+    .route-num {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 auto;
+    }
+    .route-info { flex: 1; min-width: 0; }
+    .route-top {
+      font-size: 13.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .route-sub {
+      font-size: 12px;
+      color: var(--sub);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .route-go {
+      font-size: 12px;
+      color: var(--muted);
+      flex: 0 0 auto;
+    }
+
+    /* Panel 3: Rental & Alerts */
+    .sec-h {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 4px 0 10px;
+    }
+    .alert-list {
+      display: grid;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    .alert-item {
+      background: var(--warn-bg);
+      border: 1px solid #f5dfb8;
+      color: var(--warn);
+      border-radius: 12px;
+      padding: 10px 13px;
+      font-size: 13px;
+      font-weight: 500;
+    }
+    .alert-item strong { font-weight: 700; }
+
+    .rental-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      padding: 14px;
+    }
+    @media (min-width: 580px) {
+      .rental-grid { grid-template-columns: 1fr 1fr; }
+    }
+    .r-box {
+      background: #fafaf8;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .r-tag { font-size: 11.5px; font-weight: 700; color: var(--p4); }
+    .r-box.drop .r-tag { color: var(--p2); }
+    .r-title { font-size: 14.5px; font-weight: 700; margin: 3px 0 5px; }
+    .r-text { font-size: 12.5px; color: var(--sub); line-height: 1.6; }
+    .r-meta {
+      border-top: 1px solid var(--line);
+      padding: 12px 14px;
+      font-size: 12.5px;
+      color: #32373e;
+      display: grid;
+      gap: 6px;
+    }
+
+    /* Compact Table */
+    .tbl-wrap { overflow-x: auto; }
+    table.mini-tbl {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+    table.mini-tbl th,
+    table.mini-tbl td {
+      padding: 10px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: top;
+    }
+    table.mini-tbl th {
+      background: #fafaf8;
+      color: var(--sub);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    table.mini-tbl tr:last-child td { border-bottom: none; }
+
+    #toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%) translateY(16px);
+      background: rgba(24, 27, 32, 0.92);
+      color: #fff;
+      font-size: 13px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 999;
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  
+    /* Scenic Real Photos Gallery */
+    .scenic-wrap {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--line);
+    }
+    .scenic-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--sub);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .scenic-label small {
+      font-weight: 500;
+      color: var(--muted);
+      font-size: 11px;
+    }
+    .scenic-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    .scenic-grid.single {
+      grid-template-columns: 1fr;
+    }
+    .scenic-item {
+      position: relative;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #e5e8ec;
+      aspect-ratio: 16 / 10;
+      cursor: zoom-in;
+    }
+    .scenic-grid.single .scenic-item {
+      aspect-ratio: 16 / 9;
+    }
+    .scenic-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .scenic-cap {
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      padding: 18px 8px 6px;
+      background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.68) 100%);
+      color: #fff;
+      font-size: 11.5px;
+      font-weight: 600;
+      line-height: 1.3;
+    }
+
+    /* Tour Compare Card (Day 2 Decision) */
+    .compare-box {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 14px;
+      background: #f8f9fb;
+      border: 1px solid #e2e7ee;
+    }
+    .compare-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .compare-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .compare-sub {
+      font-size: 11.5px;
+      color: var(--sub);
+    }
+    .compare-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+    @media (min-width: 560px) {
+      .compare-grid { grid-template-columns: 1fr 1fr; }
+    }
+    .tour-opt {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .tour-photos {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2px;
+      background: #fff;
+    }
+    .tour-photos img {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      object-fit: cover;
+      display: block;
+      cursor: zoom-in;
+    }
+    .tour-body {
+      padding: 10px 11px 11px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+    .tour-badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 6px;
+    }
+    .t-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+    .t-ok { background: var(--ok-bg); color: var(--ok); }
+    .t-warn { background: var(--warn-bg); color: var(--warn); }
+    .t-blue { background: var(--p4-bg); color: var(--p4); }
+    .tour-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.3;
+    }
+    .tour-org {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .tour-points {
+      margin: 7px 0 10px;
+      padding-left: 15px;
+      font-size: 12.5px;
+      color: #2f353d;
+      flex: 1;
+    }
+    .tour-points li { margin: 3px 0; }
+    .tour-btn {
+      display: block;
+      text-align: center;
+      text-decoration: none;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 7px 10px;
+      border-radius: 9px;
+      background: var(--p4);
+      color: #fff;
+    }
+    .tour-btn.alt {
+      background: #2f3742;
+    }
+
+    /* Simple Lightbox */
+    .lb-mask {
+      position: fixed;
+      inset: 0;
+      z-index: 2000;
+      background: rgba(12, 16, 22, 0.88);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      padding: 18px;
+      cursor: zoom-out;
+    }
+    .lb-mask.show { display: flex; }
+    .lb-mask img {
+      max-width: 100%;
+      max-height: 82vh;
+      border-radius: 12px;
+      box-shadow: 0 12px 36px rgba(0,0,0,0.4);
+    }
+    .lb-cap {
+      color: #fff;
+      font-size: 13px;
+      margin-top: 10px;
+      text-align: center;
+    }
+
+  
+    /* Draft Timeline & Pace Box */
+    .draft-box {
+      margin-top: 10px;
+      padding: 11px 12px;
+      border-radius: 12px;
+      background: #fffdf7;
+      border: 1px solid #f0e2c4;
+    }
+    .draft-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+    .draft-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .draft-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--warn-bg);
+      color: var(--warn);
+    }
+    .tl-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12.5px;
+      color: #2b3036;
+    }
+    .tl-row {
+      display: grid;
+      grid-template-columns: 84px 1fr;
+      gap: 8px;
+      align-items: baseline;
+    }
+    .tl-time {
+      font-weight: 700;
+      color: var(--p4);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .pace-note {
+      margin-top: 9px;
+      padding-top: 8px;
+      border-top: 1px dashed #e6d6b5;
+      font-size: 12px;
+      color: #5b4524;
+      line-height: 1.5;
+    }
+    .pick-guide {
+      margin-top: 10px;
+      padding: 9px 10px;
+      border-radius: 10px;
+      background: #ffffff;
+      border: 1px solid #e2e7ee;
+      font-size: 12.5px;
+      color: #2d333b;
+      line-height: 1.55;
+    }
+
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <div class="hero-row">
+        <h1>北海道 8 晚自驾</h1>
+        <div class="hero-date">2026.12.26 – 2027.01.03</div>
+      </div>
+      <div class="hero-sub">
+        <span><span class="dot" style="background:var(--p4)"></span>12/26–30 四人同行（5晚）</span>
+        <span><span class="dot" style="background:var(--p2)"></span>12/31–01/03 二人行程（3晚）</span>
+      </div>
+    </header>
+
+    <div class="tabs-sticky">
+      <div class="seg" role="tablist">
+        <button class="seg-btn active" data-tab="days">每日行程</button>
+        <button class="seg-btn" data-tab="map">全景地图</button>
+        <button class="seg-btn" data-tab="info">租车 & 提醒</button>
+      </div>
+    </div>
+
+    <!-- TAB 1: DAILY VISUAL CARDS -->
+    <main id="panel-days" class="panel active">
+      <div class="controls-bar">
+        <div class="phase-pills">
+          <button class="pill-btn active" data-filter="all">全部</button>
+          <button class="pill-btn" data-filter="p4">4人同行</button>
+          <button class="pill-btn" data-filter="p2">2人行程</button>
+        </div>
+        <span style="font-size:12px;color:var(--muted);">点日期快跳</span>
+      </div>
+      <div class="date-strip" id="date-strip"></div>
+      <div class="day-list" id="day-list"></div>
+    </main>
+
+    <!-- TAB 2: FULL MAP & ROUTE TIMELINE -->
+    <main id="panel-map" class="panel">
+      <div class="card">
+        <div class="map-box">
+          <div id="route-map"></div>
+          <div class="map-legend">
+            <div class="leg-item"><span class="leg-bar" style="background:var(--p4)"></span>4人同行段</div>
+            <div class="leg-item"><span class="leg-bar" style="background:var(--p2)"></span>2人行程段</div>
+          </div>
+        </div>
+        <div class="map-foot">
+          <span>城际直达约 <strong>990 km</strong>（不含景点）</span>
+          <a class="dark-btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/New+Chitose+Airport/Hotel+Park+Hills,+Shirogane,+Biei/Hotel+Route-Inn+Grand+Asahikawa+Ekimae/Hotel+Yumoto+Noboribetsu/Grand+Village+Toya+Daiwa+Ryokan+Annex/HakoBA+Hakodate+by+THE+SHARE+HOTELS/Hakodate+Yunokawa+Onsen+Hotel+Banso/SAPPORO+HOTEL+by+GRANBELL">Google 地图看全程 ↗</a>
+        </div>
+      </div>
+
+      <div class="sec-h">按顺序总览（点任意一站定位 / 查看详情）</div>
+      <div class="card">
+        <div class="route-list" id="route-list"></div>
+      </div>
+    </main>
+
+    <!-- TAB 3: CAR RENTAL & KEY ALERTS -->
+    <main id="panel-info" class="panel">
+      <div class="sec-h">3 个关键时间点</div>
+      <div class="alert-list">
+        <div class="alert-item"><strong>12/23（出发前）</strong>：第一晚 Hotel Park Hills 将从已绑定信用卡自动扣款 ¥35,779。</div>
+        <div class="alert-item"><strong>12/29（洞爷湖）</strong>：含晚餐方案要求 <strong>18:00 前办理入住</strong>；次日早餐 7:00–9:00。</div>
+        <div class="alert-item"><strong>01/01（函馆→札幌）</strong>：全程最长约 310 km，须 <strong>17:00 前到札幌站东口还车</strong>，建议 11:00 前出发。</div>
+      </div>
+
+      <div class="sec-h">租车凭证（Trip.com）</div>
+      <div class="card">
+        <div class="rental-grid">
+          <div class="r-box">
+            <div class="r-tag">取车 · 12/26（周六）12:00</div>
+            <div class="r-title">新千歳空港店</div>
+            <div class="r-text">
+              2-2-5 Kashiwadai Minami, Chitose 066-0009<br />
+              营业 08:00–20:00｜<a href="tel:+81123274123">+81-123274123</a><br />
+              到达大厅跟「Car Rental」指示到柜台办手续，乘免费接驳巴士取车。
+            </div>
+            <div class="hotel-actions">
+              <button class="act-btn" onclick="copyText('2-2-5 Kashiwadai Minami, Chitose, Hokkaido 066-0009')">复制地址</button>
+              <a class="act-btn" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=2-2-5+Kashiwadai+Minami,+Chitose,+Hokkaido+066-0009">地图 ↗</a>
+            </div>
+          </div>
+          <div class="r-box drop">
+            <div class="r-tag">还车 · 01/01（周五）17:00</div>
+            <div class="r-title">札幌駅東口店</div>
+            <div class="r-text">
+              2-1-1 Kita 6-jo Higashi, Higashi-ku, Sapporo<br />
+              营业 09:00–18:00｜<a href="tel:+81112081114">+81-112081114</a><br />
+              <span class="hl-warn">就在格兰贝尔札幌酒店隔壁</span>，还完步行 1–2 分钟回酒店。
+            </div>
+            <div class="hotel-actions">
+              <button class="act-btn" onclick="copyText('2-1-1 Kita 6-jo Higashi, Higashi-ku, Sapporo 060-0906')">复制地址</button>
+              <a class="act-btn" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=2-1-1+Kita+6-jo+Higashi,+Higashi-ku,+Sapporo+060-0906">地图 ↗</a>
+            </div>
+          </div>
+        </div>
+        <div class="r-meta">
+          <div><strong>费用：</strong>总价 CNY 5,619（到店付 ¥95,821 + 异店还费 ¥3,300 ≈ CNY 4,192）</div>
+          <div><strong>已含：</strong>不限里程、2名额外驾驶员、GPS、基础险及携程安心补充险（门店推销可拒绝）</div>
+          <div><strong>不含：</strong>油费、高速 ETC/过路费、停车费</div>
+        </div>
+      </div>
+
+      <div class="sec-h">8 晚住宿速查表</div>
+      <div class="card tbl-wrap">
+        <table class="mini-tbl">
+          <thead>
+            <tr><th>晚数</th><th>城市</th><th>酒店</th><th>餐食 / 费用</th></tr>
+          </thead>
+          <tbody id="stay-table-body"></tbody>
+        </table>
+      </div>
+    </main>
+  </div>
+
+  <div id="toast">已复制</div>
+
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  >
+    function openLb(src, cap) {
+      document.getElementById("lb-img").src = src;
+      document.getElementById("lb-cap").textContent = cap || "";
+      document.getElementById("lightbox").classList.add("show");
+    }
+    function closeLb() {
+      document.getElementById("lightbox").classList.remove("show");
+    }
+
+  </script>
+  <script>
+    const IMAGES = {"asahidake": "img/asahidake.jpg", "biei_plain": "img/biei_plain.jpg", "biei_trees": "img/biei_trees.jpg", "bluepond": "img/bluepond.jpg", "hakodate_night": "img/hakodate_night.jpg", "n1": "img/n1.jpg", "n2": "img/n2.jpg", "n3": "img/n3.jpg", "n4": "img/n4.jpg", "n5": "img/n5.jpg", "n6": "img/n6.jpg", "n7": "img/n7.jpg", "noboribetsu": "img/noboribetsu.jpg", "shirahige": "img/shirahige.jpg", "toko_river": "img/toko_river.jpg", "toya_winter": "img/toya_winter.jpg"};
+
+    const STOPS = [
+      { id: "cts", code: "起", name: "新千岁机场", night: "12/26 集合取车", phase: "start", lat: 42.7932, lng: 141.6784, hotel: "11:00 集合 · 12:00 取车", dayId: "d1", img: null, gmap: "https://www.google.com/maps/search/?api=1&query=New+Chitose+Airport" },
+      { id: "n1", code: "1", name: "美瑛・白金温泉", night: "第1晚 · 12/26", phase: "p4", lat: 43.4754, lng: 142.6377, hotel: "Hotel Park Hills", dayId: "d1", img: IMAGES.n1, gmap: "https://www.google.com/maps/search/?api=1&query=Hotel+Park+Hills+Shirogane+Biei" },
+      { id: "n2", code: "2", name: "旭川站前", night: "第2晚 · 12/27", phase: "p4", lat: 43.7634, lng: 142.3578, hotel: "Route-Inn Grand 旭川站前", dayId: "d2", img: IMAGES.n2, gmap: "https://www.google.com/maps/search/?api=1&query=Hotel+Route-Inn+Grand+Asahikawa+Ekimae" },
+      { id: "n3", code: "3", name: "登别温泉", night: "第3晚 · 12/28", phase: "p4", lat: 42.4926, lng: 141.1422, hotel: "登别汤本酒店", dayId: "d3", img: IMAGES.n3, gmap: "https://www.google.com/maps/search/?api=1&query=Hotel+Yumoto+Noboribetsu" },
+      { id: "n4", code: "4", name: "洞爷湖温泉", night: "第4晚 · 12/29", phase: "p4", lat: 42.5646, lng: 140.8240, hotel: "洞爷湖大和旅馆别馆", dayId: "d4", img: IMAGES.n4, gmap: "https://www.google.com/maps/search/?api=1&query=Grand+Village+Toya+Daiwa+Ryokan+Annex" },
+      { id: "n5", code: "5", name: "函馆・末广町", night: "第5晚 · 12/30", phase: "p4", lat: 41.7662, lng: 140.7135, hotel: "HakoBA 函館", dayId: "d5", img: IMAGES.n5, gmap: "https://www.google.com/maps/search/?api=1&query=HakoBA+Hakodate+by+THE+SHARE+HOTELS" },
+      { id: "n6", code: "6", name: "函馆・汤之川", night: "第6晚 · 12/31", phase: "p2", lat: 41.7782, lng: 140.7852, hotel: "函馆汤之川温泉万惣酒店", dayId: "d6", img: IMAGES.n6, gmap: "https://www.google.com/maps/search/?api=1&query=Hakodate+Yunokawa+Onsen+Hotel+Banso" },
+      { id: "n7", code: "7-8", name: "札幌站东口", night: "第7、8晚 · 01/01–03", phase: "p2", lat: 43.0688, lng: 141.3568, hotel: "格兰贝尔札幌酒店（连住+还车）", dayId: "d7", img: IMAGES.n7, gmap: "https://www.google.com/maps/search/?api=1&query=SAPPORO+HOTEL+by+GRANBELL" }
+    ];
+
+    const DAYS = [
+      {
+        id: "d1", shortDate: "12/26", shortCity: "白金温泉",
+        date: "12/26 周六", night: "第 1 晚", phase: "p4", phaseLabel: "4人同行", stopId: "n1",
+        drive: { route: "新千岁机场 → 美瑛・白金温泉", meta: "约 170 km · 常规 2.5–3h（冬季留 3.5h）", nav: "https://www.google.com/maps/dir/New+Chitose+Airport/Hotel+Park+Hills,+Shirogane,+Biei" },
+        scenic: [
+          { img: IMAGES.bluepond, cap: "白金青池 · 冬季夜间蓝光点灯（距酒店 5 分钟）" },
+          { img: IMAGES.shirahige, cap: "白须瀑布 & 蓝河 · 冬季冰柱与不冻蓝川" }
+        ],
+        notes: [
+          "10:30 / 10:45 两拨人抵新千岁，约 11:00 集合，12:00 空港店取车开往白金温泉",
+          "下午抵达后：先在<b>蓝河（美瑛川）& 白须瀑布</b>附近自己走一走 / 轻徒步（距酒店步行或车程几分钟）",
+          "晚上：看<b>白金青池冬季点灯</b>（距酒店约 5 分钟车程），回酒店泡温泉、吃晚餐（一泊二食）"
+        ],
+        stay: {
+          img: IMAGES.n1, city: "美瑛・白金温泉", name: "白金四季の森 ホテルパークヒルズ（Hotel Park Hills）",
+          meal: "含早晚餐", mealType: "meal", topWarn: "12/23 扣款 ¥35,779",
+          summary: "15:00 入住 · 紧凑和洋室双床（25㎡ 禁烟）",
+          address: "北海道上川郡美瑛町白金温泉 071-0235",
+          gmap: "https://www.google.com/maps/search/?api=1&query=Hotel+Park+Hills+Shirogane+Biei",
+          details: [
+            ["预订状态", "已确认（Agoda）"],
+            ["入住人数", "大人2名/间"],
+            ["费用", "¥35,779（12/23 自动扣款）+ 入汤税 ¥300"],
+            ["电话", "+81 166-94-3041", "tel:+81166943041"]
+          ]
+        }
+      },
+      {
+        id: "d2", shortDate: "12/27", shortCity: "旭川",
+        date: "12/27 周日", night: "第 2 晚", phase: "p4", phaseLabel: "4人同行", stopId: "n2",
+        drive: { route: "白金温泉 → 旭岳 → 旭川站前", meta: "绕东川町去旭岳约 1.5h｜旭岳回旭川约 1.1h（山路冬季封路）", nav: "https://www.google.com/maps/dir/Hotel+Park+Hills,+Shirogane,+Biei/Asahidake+Ropeway/Hotel+Route-Inn+Grand+Asahikawa+Ekimae" },
+        tourCompare: true,
+        scenic: [
+          { img: IMAGES.asahidake, cap: "大雪山旭岳 · 冬季树冰雪山缆车（15:20上行 / 15:40下行末班）" }
+        ],
+        notes: [
+          "状态：<b>草拟 · 待规划</b>（以下按「上午徒步 + 下午旭岳」排好时间，供大家评估节奏）",
+          "全天预计车程：约 2.5–3 小时（白金温泉绕东川町→旭岳约 1.5h，旭岳→旭川站前约 1.1h）",
+          "晚宿旭川站前（仅含早），晚上可在旭川市区吃拉面 / 成吉思汗烤肉"
+        ],
+        stay: {
+          img: IMAGES.n2, city: "旭川站前", name: "Route-Inn Grand 旭川駅前（天人峡天然温泉）",
+          meal: "含早餐 · 无晚餐", mealType: "meal", topWarn: "",
+          summary: "17:00 入住 / 10:00 退房 · 禁烟大床房（160cm）",
+          address: "北海道旭川市宮下通 8-1962-1",
+          gmap: "https://www.google.com/maps/search/?api=1&query=Hotel+Route-Inn+Grand+Asahikawa+Ekimae",
+          details: [
+            ["预订状态", "已确认（乐天）"],
+            ["入住人数", "大人2名/间"],
+            ["费用", "¥20,700 + 到店住宿税 ¥600"],
+            ["电话", "050-5847-7720", "tel:05058477720"]
+          ]
+        }
+      },
+      {
+        id: "d3", shortDate: "12/28", shortCity: "登别",
+        date: "12/28 周一", night: "第 3 晚", phase: "p4", phaseLabel: "4人同行", stopId: "n3",
+        drive: { route: "旭川站前 → 登别温泉", meta: "约 240 km · 高速约 3–3.5h（冬季留 4h）", nav: "https://www.google.com/maps/dir/Hotel+Route-Inn+Grand+Asahikawa+Ekimae/Hotel+Yumoto+Noboribetsu" },
+        scenic: [
+          { img: IMAGES.noboribetsu, cap: "登别地狱谷 · 冬季火山蒸汽与白雪对比" }
+        ],
+        notes: [
+          "跨区长途，建议上午出发；登别景点待定（可逛地狱谷、泡温泉）。"
+        ],
+        stay: {
+          img: IMAGES.n3, city: "登别温泉", name: "登別温泉 ホテルゆもと登別（登别汤本酒店）",
+          meal: "含早晚餐 · 房内海鲜", mealType: "meal", topWarn: "",
+          summary: "17:00 入住 / 10:00 退房 · 和洋双床 48㎡（8楼）",
+          address: "北海道登別市登別温泉町 29",
+          gmap: "https://www.google.com/maps/search/?api=1&query=Hotel+Yumoto+Noboribetsu",
+          details: [
+            ["预订状态", "已确认（乐天）"],
+            ["晚餐说明", "房间内享用海鲜主菜「笑福御膳」"],
+            ["费用", "¥54,860（实付）+ 到店入汤/住宿税"],
+            ["电话", "0143-84-2277", "tel:0143842277"]
+          ]
+        }
+      },
+      {
+        id: "d4", shortDate: "12/29", shortCity: "洞爷湖",
+        date: "12/29 周二", night: "第 4 晚", phase: "p4", phaseLabel: "4人同行", stopId: "n4",
+        drive: { route: "登别温泉 → 洞爷湖温泉", meta: "约 62 km · 常规 1–1.2h（冬季留 1.5h）", nav: "https://www.google.com/maps/dir/Hotel+Yumoto+Noboribetsu/Grand+Village+Toya+Daiwa+Ryokan+Annex" },
+        scenic: [
+          { img: IMAGES.toya_winter, cap: "洞爷湖冬景 · 湖岸积雪与远处雪顶羊蹄山" }
+        ],
+        notes: [
+          "洞爷湖行程待定；<span class='hl-warn'>含晚餐须 18:00 前办理入住</span>。"
+        ],
+        stay: {
+          img: IMAGES.n4, city: "洞爷湖温泉", name: "洞爷湖大和旅馆别馆（グランヴィレッヂ洞爺）",
+          meal: "含早晚餐 · 黄金豚锅", mealType: "meal", topWarn: "18:00 前入住",
+          summary: "15:00 入住 / 10:00 退房 · 全室湖景和室（8–12叠）",
+          address: "北海道虻田郡洞爺湖町洞爺湖温泉 34-4",
+          gmap: "https://www.google.com/maps/search/?api=1&query=Grand+Village+Toya+Daiwa+Ryokan+Annex",
+          details: [
+            ["预订状态", "已确认（乐天）"],
+            ["餐食说明", "伊达产黄金豚涮涮锅定食；早餐 7:00–9:00"],
+            ["费用", "¥26,000"],
+            ["电话", "0142-75-1085", "tel:0142751085"]
+          ]
+        }
+      },
+      {
+        id: "d5", shortDate: "12/30", shortCity: "函馆",
+        date: "12/30 周三", night: "第 5 晚", phase: "p4", phaseLabel: "4人最后一晚", stopId: "n5",
+        drive: { route: "洞爷湖温泉 → 函馆・末广町", meta: "约 160 km · 高速约 2.5h（冬季留 3h）", nav: "https://www.google.com/maps/dir/Grand+Village+Toya+Daiwa+Ryokan+Annex/HakoBA+Hakodate+by+THE+SHARE+HOTELS" },
+        scenic: [
+          { img: IMAGES.hakodate_night, cap: "函馆山夜景 · 冬季雪夜双海湾全景" }
+        ],
+        notes: [
+          "4人同行最后一晚；备选：函馆朝市（次日早）、金森仓库、函馆山夜景。"
+        ],
+        stay: {
+          img: IMAGES.n5, city: "函馆・末广町", name: "HakoBA 函館 by THE SHARE HOTELS",
+          meal: "不含餐", mealType: "", topWarn: "",
+          summary: "15:00 入住 / 10:00 退房 · 历史建筑好莱坞双床",
+          address: "北海道函館市末広町 23-9",
+          gmap: "https://www.google.com/maps/search/?api=1&query=HakoBA+Hakodate+by+THE+SHARE+HOTELS",
+          details: [
+            ["预订状态", "已确认（乐天）"],
+            ["入住人数", "大人2名/间"],
+            ["费用", "¥22,844（实付）+ 到店住宿税"],
+            ["电话", "0138-27-5858", "tel:0138275858"]
+          ]
+        }
+      },
+      {
+        id: "d6", shortDate: "12/31", shortCity: "汤之川", divider: "以下为 2 人行程（跨年 + 札幌）",
+        date: "12/31 周四", night: "第 6 晚 · 跨年", phase: "p2", phaseLabel: "2人行程开始", stopId: "n6",
+        drive: { route: "函馆末广町 → 函馆・汤之川温泉", meta: "同城约 8 km · 15–20 分钟", nav: "https://www.google.com/maps/dir/HakoBA+Hakodate+by+THE+SHARE+HOTELS/Hakodate+Yunokawa+Onsen+Hotel+Banso" },
+        notes: [
+          "与朋友分开，开启 2 人跨年行程；上午可逛<strong>函馆朝市</strong>，下午去汤之川泡温泉。"
+        ],
+        stay: {
+          img: IMAGES.n6, city: "函馆・汤之川温泉", name: "函馆汤之川温泉万惣酒店（ホテル万惣）",
+          meal: "Trip.com 订单", mealType: "", topWarn: "跨年夜",
+          summary: "汤之川温泉酒店 · 具体入离以订单为准",
+          address: "北海道函館市湯川町 1-15-3",
+          gmap: "https://www.google.com/maps/search/?api=1&query=Hakodate+Yunokawa+Onsen+Hotel+Banso",
+          details: [
+            ["预订渠道", "Trip.com"],
+            ["酒店链接", "打开 Trip.com 详情 ↗", "https://www.trip.com/w/GcaJ0VDRyW2"]
+          ]
+        }
+      },
+      {
+        id: "d7", shortDate: "01/01", shortCity: "札幌",
+        date: "01/01 周五", night: "第 7 晚 · 元旦", phase: "p2", phaseLabel: "2人行程", stopId: "n7",
+        drive: { route: "函馆汤之川 → 札幌站东口（还车+入住）", meta: "约 310 km · 高速约 4–4.5h（冬季留 5h）", nav: "https://www.google.com/maps/dir/Hakodate+Yunokawa+Onsen+Hotel+Banso/2-1-1+Kita+6-jo+Higashi,+Higashi-ku,+Sapporo" },
+        notes: [
+          "<span class='hl-warn'>须 17:00 前到札幌駅東口店还车</span>，建议最晚 <strong>11:00</strong> 从函馆出发。",
+          "还车点就在酒店隔壁，步行 1–2 分钟直接入住。"
+        ],
+        stay: {
+          img: IMAGES.n7, city: "札幌站附近", name: "格兰贝尔札幌酒店（SAPPORO HOTEL by GRANBELL）",
+          meal: "连住 2 晚（1/1–1/3）", mealType: "meal", topWarn: "17:00 隔壁还车",
+          summary: "2025年新开业 · 免费温泉 · 距札幌地铁站 370m",
+          address: "北海道札幌市東区北6条東 2-2-2",
+          gmap: "https://www.google.com/maps/search/?api=1&query=SAPPORO+HOTEL+by+GRANBELL",
+          details: [
+            ["位置", "距札幌地铁站 370m / JR塔展望室 400m"],
+            ["设施", "免费温泉、高空夜景"]
+          ]
+        }
+      },
+      {
+        id: "d8", shortDate: "01/02", shortCity: "札幌",
+        date: "01/02 周六", night: "第 8 晚", phase: "p2", phaseLabel: "2人行程", stopId: "n7",
+        drive: { route: "札幌市区 / 周边（已还车 · 轨道出行）", meta: "无自驾车程", nav: "https://www.google.com/maps/search/?api=1&query=Sapporo+Station" },
+        notes: [
+          "札幌市区逛吃或 JR 往返小樽（约 35 分钟），自由安排。"
+        ],
+        stay: {
+          img: IMAGES.n7, city: "札幌站附近", name: "续住 · 格兰贝尔札幌酒店",
+          meal: "连住第 2 晚", mealType: "meal", topWarn: "",
+          summary: "次日 01/03 退房",
+          address: "北海道札幌市東区北6条東 2-2-2",
+          gmap: "https://www.google.com/maps/search/?api=1&query=SAPPORO+HOTEL+by+GRANBELL",
+          details: []
+        }
+      },
+      {
+        id: "d9", shortDate: "01/03", shortCity: "返程",
+        date: "01/03 周日", night: "返程", phase: "p2", phaseLabel: "行程结束", stopId: "cts",
+        drive: { route: "札幌站 → 新千岁机场（JR 快速 Airport）", meta: "约 37–40 分钟直达机场", nav: "https://www.google.com/maps/dir/Sapporo+Station/New+Chitose+Airport" },
+        notes: [
+          "退房后从札幌站乘 JR 快速 Airport 前往新千岁机场。"
+        ],
+        stay: null
+      }
+    ];
+
+    // Render Date Jump Strip
+    document.getElementById("date-strip").innerHTML = DAYS.map((d) => `
+      <a class="date-jump ${d.phase}" href="#${d.id}">
+        ${d.shortDate}
+        <span>${d.shortCity}</span>
+      </a>
+    `).join("");
+
+    // Render Daily Editorial Cards
+    document.getElementById("day-list").innerHTML = DAYS.map((d) => {
+      const dividerHtml = d.divider ? `<div class="phase-divider" data-phase="p2">${d.divider}</div>` : "";
+      const notesHtml = d.notes.map((n) => `<li>${n}</li>`).join("");
+      let hotelHtml = "";
+      if (d.stay) {
+        const drawerHtml = d.stay.details && d.stay.details.length ? `
+          <details class="book-drawer">
+            <summary>预订详情（状态 / 费用 / 电话）</summary>
+            <div class="kv-grid">
+              ${d.stay.details.map(([k, v, href]) => `
+                <div class="kv">
+                  <span>${k}</span>
+                  <span>${href ? `<a href="${href}" target="${href.startsWith("http") ? "_blank" : "_self"}" rel="noopener">${v}</a>` : v}</span>
+                </div>
+              `).join("")}
+            </div>
+          </details>
+        ` : "";
+        hotelHtml = `
+          <div class="hotel-block">
+            <div class="hotel-cover">
+              <img src="${d.stay.img}" alt="${d.stay.name}" loading="lazy" />
+              <div class="cover-top-badges">
+                <span class="cover-pill ${d.stay.mealType}">${d.stay.meal}</span>
+                ${d.stay.topWarn ? `<span class="cover-pill warn">${d.stay.topWarn}</span>` : ""}
+              </div>
+              <div class="cover-caption">
+                <div class="cover-city">今晚住宿 · ${d.stay.city}</div>
+                <div class="cover-name">${d.stay.name}</div>
+              </div>
+            </div>
+            <div class="hotel-foot">
+              <div class="hotel-meta-line">${d.stay.summary}</div>
+              <div class="hotel-addr-line">${d.stay.address}</div>
+              <div class="hotel-actions">
+                <a class="act-btn" target="_blank" rel="noopener" href="${d.stay.gmap}">Google 地图 ↗</a>
+                <button class="act-btn" onclick="copyText('${d.stay.address.replace(/'/g, "\\'")}')">复制地址</button>
+                <button class="act-btn" onclick="jumpToMap('${d.stopId}')">地图位置</button>
+              </div>
+              ${drawerHtml}
+            </div>
+          </div>
+        `;
+      }
+      return `
+        ${dividerHtml}
+        <article class="day-card" id="${d.id}" data-phase="${d.phase}">
+          <div class="day-head">
+            <div class="day-title-row">
+              <div class="day-date-txt">${d.date}<small>${d.night}</small></div>
+              <span class="tag ${d.phase === "p4" ? "tag-p4" : "tag-p2"}">${d.phaseLabel}</span>
+            </div>
+            <div class="drive-strip">
+              <div>
+                <div class="drive-cities">${d.drive.route}</div>
+                <div class="drive-time">${d.drive.meta}</div>
+              </div>
+              <a class="nav-pill" target="_blank" rel="noopener" href="${d.drive.nav}">导航 ↗</a>
+            </div>
+            <ul class="day-notes">${notesHtml}</ul>
+            ${d.tourCompare ? `
+              <div class="draft-box">
+                <div class="draft-head">
+                  <div class="draft-title">12/27 参考时间表（美瑛徒步 + 旭岳缆车）</div>
+                  <span class="draft-badge">草拟 · 待规划</span>
+                </div>
+                <div class="tl-list">
+                  <div class="tl-row"><span class="tl-time">09:00 / 09:30</span><span>白金温泉酒店退房出发，参加美瑛雪鞋徒步（约 2.5–3h，下方二选一）</span></div>
+                  <div class="tl-row"><span class="tl-time">12:00–12:30</span><span>徒步结束，<b>立刻开车绕道东川町去旭岳</b>（山路冬季封路，车程约 1.5h；午饭便利店简餐车上解决）</span></div>
+                  <div class="tl-row"><span class="tl-time">13:45–14:00</span><span>抵达旭岳缆车站，坐缆车上姿见站看雪山树冰（<b>15:20 上行末班 / 15:40 下行末班</b>）</span></div>
+                  <div class="tl-row"><span class="tl-time">15:40–17:00</span><span>下山开车去旭川站前酒店（冬季约 1–1.2h），刚好 17:00 办理入住</span></div>
+                </div>
+                <div class="pace-note">
+                  <b>这一天赶不赶？</b> <b>紧凑但可行</b>：12 月底 16:00 天黑且旭岳 15:40 末班下山，中午没有坐下吃正餐的空档，需要踩点走。<br/>
+                  <b>如果不想赶（2 个减压备选）：</b>① 12/27 只去美瑛徒步，下午慢逛美瑛 / 早回旭川吃逛；② 旭岳挪到 <b>12/28 早上 08:30</b> 从旭川出发（1h 车程，玩到 11:30 再南下登别，但 12/28 全天开车会拉长到约 5h）。
+                </div>
+              </div>
+              <div class="compare-box">
+                <div class="compare-head">
+                  <div class="compare-title">12/27 上午 · 美瑛雪鞋徒步二选一（发给朋友投票）</div>
+                  <div class="compare-sub">已实测 12/27 Asoview 日历 · 点击图片放大</div>
+                </div>
+                <div class="compare-grid">
+                  <div class="tour-opt">
+                    <div class="tour-photos">
+                      <img src="${IMAGES.toko_river}" alt="Tokotoko 蓝河雪林实拍" onclick="openLb(this.src, 'Tokotoko Adventure 官方实拍 · 美瑛蓝河与粉雪岸边')" />
+                      <img src="${IMAGES.shirahige}" alt="白须瀑布蓝河冬景" onclick="openLb(this.src, '白金温泉蓝河区域 · 冬季冰柱与不冻蓝川')" />
+                    </div>
+                    <div class="tour-body">
+                      <div class="tour-badge-row">
+                        <span class="t-badge t-ok">12/27 09:30 可约（请求预约）</span>
+                        <span class="t-badge t-blue">支持英语</span>
+                      </div>
+                      <div class="tour-name">方案 A｜蓝河 + 冬季雪林</div>
+                      <div class="tour-org">Tokotoko Adventure · 1–7人小团</div>
+                      <ul class="tour-points">
+                        <li><b>风景：</b>白雪森林尽头看蒂芙尼蓝美瑛川，与下午旭岳大雪山互补</li>
+                        <li><b>时间：</b>09:30 出发（约 3h），10:30 场不可约</li>
+                        <li><b>集合：</b>支持白金温泉接送或自驾现场集合</li>
+                        <li><b>费用：</b>¥8,500/人起（含向导、装备、保险）</li>
+                      </ul>
+                      <a class="tour-btn" target="_blank" rel="noopener" href="https://www.asoview.com/channel/activities/ja/tokotoko-adventure/offices/9642/courses/41088/calendars">打开 12/27 预约日历 ↗</a>
+                    </div>
+                  </div>
+                  <div class="tour-opt">
+                    <div class="tour-photos">
+                      <img src="${IMAGES.biei_plain}" alt="美瑛巨木森林大雪原全景" onclick="openLb(this.src, '美瑛町观光协会官方实拍 · 特许大雪原与十胜岳连峰')" />
+                      <img src="${IMAGES.biei_trees}" alt="美瑛圣诞树雪林" onclick="openLb(this.src, '美瑛町观光协会官方实拍 · 圣诞树针叶林与无人粉雪')" />
+                    </div>
+                    <div class="tour-body">
+                      <div class="tour-badge-row">
+                        <span class="t-badge t-ok">12/27 09:00 日语向导可约</span>
+                        <span class="t-badge t-warn">英语向导 12/27 不可约</span>
+                      </div>
+                      <div class="tour-name">方案 B｜巨木森林 + 大雪原</div>
+                      <div class="tour-org">美瑛町观光协会（丘のまちびえい DMO）</div>
+                      <ul class="tour-points">
+                        <li><b>风景：</b>原始巨木林穿出到特许无人大雪原，远眺十胜岳连峰</li>
+                        <li><b>时间：</b>09:00–12:00（约 3h，含车程；需爬 286 级台阶）</li>
+                        <li><b>集合：</b>默认美瑛站，住白金温泉可提前沟通就近碰头</li>
+                        <li><b>费用：</b>¥10,000–12,000/人（+¥10,000 可 4 人包团）</li>
+                      </ul>
+                      <a class="tour-btn alt" target="_blank" rel="noopener" href="https://www.asoview.com/channel/activities/ja/biei-hokkaido/offices/6305/courses/29128/calendars">打开 12/27 预约日历（日语）↗</a>
+                    </div>
+                  </div>
+                </div>
+                <div class="pick-guide">
+                  <b>如果真去徒步，怎么选？</b><br/>
+                  · <b>选方案 A（Tokotoko 蓝河+雪林）</b>：下午还要去旭岳看大雪山时<b>风景最互补</b>，支持英语、白金温泉就近集合最省心、价格更低。<br/>
+                  · <b>选方案 B（美瑛观光协会 巨木+大雪原）</b>：如果 12/26 下午在蓝河/白须瀑布已经逛过瘾、想看完全不同的无人原始森林与大雪原视野，选这条（需接受纯日语向导、爬 286 级台阶，提前沟通白金温泉碰头）。
+                </div>
+              </div>
+            ` : ""}
+            ${d.scenic && d.scenic.length ? `
+              <div class="scenic-wrap">
+                <div class="scenic-label">沿途真实风景参考 <small>点击可放大</small></div>
+                <div class="scenic-grid ${d.scenic.length === 1 ? "single" : ""}">
+                  ${d.scenic.map((sc) => `
+                    <div class="scenic-item" onclick="openLb('${sc.img}', '${sc.cap.replace(/'/g, "\'")}')">
+                      <img src="${sc.img}" alt="${sc.cap}" loading="lazy" />
+                      <div class="scenic-cap">${sc.cap}</div>
+                    </div>
+                  `).join("")}
+                </div>
+              </div>
+            ` : ""}
+          </div>
+          ${hotelHtml}
+        </article>
+      `;
+    }).join("");
+
+    // Render Route Timeline under Map
+    document.getElementById("route-list").innerHTML = STOPS.map((s) => {
+      const bg = s.phase === "start" ? "#2c333b" : s.phase === "p4" ? "var(--p4)" : "var(--p2)";
+      return `
+        <div class="route-row" onclick="focusStop('${s.id}')">
+          <div class="route-num" style="background:${bg}">${s.code}</div>
+          ${s.img ? `<img class="route-thumb" src="${s.img}" alt="${s.hotel}" loading="lazy" />` : `<div class="route-thumb" style="display:flex;align-items:center;justify-content:center;font-size:18px;">✈️</div>`}
+          <div class="route-info">
+            <div class="route-top">${s.name} · <span style="font-weight:500;color:var(--sub);">${s.night}</span></div>
+            <div class="route-sub">${s.hotel}</div>
+          </div>
+          <span class="route-go" onclick="event.stopPropagation();goToDay('${s.dayId}')">详情 ›</span>
+        </div>
+      `;
+    }).join("");
+
+    // Render Stay Table in Tab 3
+    const stayRows = [
+      ["N1 12/26", "白金温泉", "Hotel Park Hills", "含早晚餐｜¥35,779 + ¥300税"],
+      ["N2 12/27", "旭川站前", "Route-Inn Grand", "仅含早餐｜¥20,700 + ¥600税"],
+      ["N3 12/28", "登别温泉", "登别汤本酒店", "含早晚餐(房内)｜¥54,860 + 税"],
+      ["N4 12/29", "洞爷湖", "大和旅馆别馆", "含早晚餐｜¥26,000（18:00前入住）"],
+      ["N5 12/30", "函馆末广", "HakoBA 函館", "不含餐｜¥22,844 + 税"],
+      ["N6 12/31", "函馆汤川", "万惣酒店（2人起）", "Trip.com 订单｜跨年夜"],
+      ["N7 01/01", "札幌站东", "格兰贝尔札幌", "连住第1晚｜17:00隔壁还车"],
+      ["N8 01/02", "札幌站东", "格兰贝尔札幌", "连住第2晚｜01/03 退房"]
+    ];
+    document.getElementById("stay-table-body").innerHTML = stayRows.map((r) => `
+      <tr>
+        <td style="white-space:nowrap;font-weight:600;">${r[0]}</td>
+        <td style="white-space:nowrap;">${r[1]}</td>
+        <td style="font-weight:600;">${r[2]}</td>
+        <td style="color:var(--sub);">${r[3]}</td>
+      </tr>
+    `).join("");
+
+    // Top 3-Tab Switcher
+    let mapInitialized = false;
+    let mapInstance = null;
+    const markerById = {};
+
+    function switchTab(tabName) {
+      document.querySelectorAll(".seg-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === tabName));
+      document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p.id === "panel-" + tabName));
+      window.scrollTo({ top: 0, behavior: "instant" });
+      if (tabName === "map") {
+        if (!mapInitialized) {
+          initMap();
+          mapInitialized = true;
+        } else if (mapInstance) {
+          setTimeout(() => mapInstance.invalidateSize(), 60);
+        }
+      }
+    }
+
+    document.querySelectorAll(".seg-btn").forEach((b) => {
+      b.addEventListener("click", () => switchTab(b.dataset.tab));
+    });
+
+    function jumpToMap(stopId) {
+      switchTab("map");
+      setTimeout(() => focusStop(stopId), 120);
+    }
+
+    function goToDay(dayId) {
+      switchTab("days");
+      document.querySelector('.pill-btn[data-filter="all"]').click();
+      setTimeout(() => {
+        const el = document.getElementById(dayId);
+        if (el) el.scrollIntoView({ behavior: "smooth" });
+      }, 60);
+    }
+
+    // Phase Filter in Tab 1
+    document.querySelectorAll(".pill-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".pill-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        const f = btn.dataset.filter;
+        document.querySelectorAll(".day-card, .phase-divider").forEach((el) => {
+          el.classList.toggle("hidden", f !== "all" && el.dataset.phase !== f);
+        });
+      });
+    });
+
+    // Map Init
+    function initMap() {
+      if (typeof L === "undefined") {
+        document.getElementById("route-map").innerHTML =
+          '<div style="height:100%;display:flex;align-items:center;justify-content:center;padding:20px;text-align:center;color:#5c636e;font-size:13px;">当前离线，联网打开即可浏览全景地图，或直接点击下方按钮打开 Google 地图。</div>';
+        return;
+      }
+      mapInstance = L.map("route-map", { zoomControl: true, scrollWheelZoom: false });
+      L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+        maxZoom: 18,
+        attribution: "&copy; OpenStreetMap &copy; CARTO"
+      }).addTo(mapInstance);
+
+      L.polyline(STOPS.slice(0, 6).map((s) => [s.lat, s.lng]), { color: "#1d5a8a", weight: 3.5, opacity: 0.85 }).addTo(mapInstance);
+      L.polyline(STOPS.slice(5, 8).map((s) => [s.lat, s.lng]), { color: "#b54f38", weight: 3.5, opacity: 0.9, dashArray: "7 5" }).addTo(mapInstance);
+
+      const bounds = [];
+      STOPS.forEach((s) => {
+        bounds.push([s.lat, s.lng]);
+        const cls = s.phase === "start" ? "pin-start" : s.phase === "p4" ? "pin-p4" : "pin-p2";
+        const icon = L.divIcon({
+          className: "",
+          html: `<div class="pin ${cls}">${s.code}</div>`,
+          iconSize: [28, 28],
+          iconAnchor: [14, 14],
+          popupAnchor: [0, -14]
+        });
+        const m = L.marker([s.lat, s.lng], { icon }).addTo(mapInstance);
+        const imgTag = s.img ? `<img src="${s.img}" style="width:190px;height:100px;object-fit:cover;border-radius:8px;margin-bottom:6px;display:block;" />` : "";
+        m.bindPopup(`
+          <div style="width:190px;font-family:-apple-system,sans-serif;line-height:1.4;">
+            ${imgTag}
+            <div style="font-size:11px;color:#666d76;font-weight:600;">${s.night}</div>
+            <div style="font-size:13.5px;font-weight:700;margin:1px 0;">${s.name}</div>
+            <div style="font-size:12px;color:#32373e;margin-bottom:6px;">${s.hotel}</div>
+            <a href="${s.gmap}" target="_blank" rel="noopener" style="font-size:12px;font-weight:600;color:#1d5a8a;text-decoration:none;">在 Google 地图打开 ↗</a>
+          </div>
+        `);
+        markerById[s.id] = m;
+      });
+      mapInstance.fitBounds(bounds, { padding: [34, 34] });
+    }
+
+    function focusStop(id) {
+      if (!mapInstance || !markerById[id]) return;
+      const s = STOPS.find((x) => x.id === id);
+      mapInstance.setView([s.lat, s.lng], id === "n5" || id === "n6" ? 12 : 10, { animate: true });
+      markerById[id].openPopup();
+    }
+
+    // Copy helper
+    let toastTimer;
+    function copyText(text) {
+      const done = () => {
+        const el = document.getElementById("toast");
+        el.textContent = "已复制地址";
+        el.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove("show"), 1500);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+      } else {
+        fallbackCopy(text, done);
+      }
+    }
+    function fallbackCopy(text, cb) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); } catch (e) {}
+      document.body.removeChild(ta);
+      cb();
+    }
+  </script>
+</body>
+</html>
